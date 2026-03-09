@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gastos Diarios</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f0e8;
+    --paper: #faf7f2;
+    --ink: #1a1410;
+    --ink2: #4a3f35;
+    --muted: #9a8f85;
+    --border: #d8cfc4;
+    --accent: #c84b2f;
+    --accent2: #2d6a4f;
+    --accent3: #e8a838;
+    --accent4: #3d5a80;
+    --tag-bg: #ede8e0;
+    --shadow: rgba(26,20,16,0.08);
+  }	∙	{ box-sizing: border-box; margin: 0; padding: 0; }
+body {
+background: var(–bg);
+color: var(–ink);
+font-family: ‘JetBrains Mono’, monospace;
+min-height: 100vh;
+}
+/* Grid paper texture */
+body::before {
+content: ‘’;
+position: fixed;
+inset: 0;
+background-image:
+linear-gradient(rgba(26,20,16,0.04) 1px, transparent 1px),
+linear-gradient(90deg, rgba(26,20,16,0.04) 1px, transparent 1px);
+background-size: 28px 28px;
+pointer-events: none;
+z-index: 0;
+}
+header {
+position: relative;
+z-index: 2;
+background: var(–ink);
+color: var(–bg);
+padding: 28px 40px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+flex-wrap: wrap;
+gap: 16px;
+}
+.header-left h1 {
+font-family: ‘Syne’, sans-serif;
+font-size: clamp(1.6rem, 3vw, 2.4rem);
+font-weight: 800;
+letter-spacing: -1px;
+line-height: 1;
+}
+.header-left h1 span { color: var(–accent3); }
+.header-sub {
+font-size: 10px;
+color: rgba(245,240,232,0.5);
+letter-spacing: 3px;
+text-transform: uppercase;
+margin-top: 6px;
+}
+.month-nav {
+display: flex;
+align-items: center;
+gap: 10px;
+}
+.nav-btn {
+background: rgba(255,255,255,0.08);
+border: 1px solid rgba(255,255,255,0.15);
+color: var(–bg);
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 14px;
+width: 34px; height: 34px;
+border-radius: 4px;
+cursor: pointer;
+transition: all 0.15s;
+display: flex; align-items: center; justify-content: center;
+}
+.nav-btn:hover { background: rgba(255,255,255,0.18); }
+#monthDisplay {
+font-family: ‘Syne’, sans-serif;
+font-size: 1.1rem;
+font-weight: 700;
+min-width: 180px;
+text-align: center;
+letter-spacing: -0.5px;
+}
+/* Main layout */
+.layout {
+position: relative;
+z-index: 1;
+display: grid;
+grid-template-columns: 1fr 340px;
+gap: 0;
+min-height: calc(100vh - 90px);
+}
+/* Calendar grid */
+.calendar-area {
+padding: 32px 32px 40px;
+border-right: 1px solid var(–border);
+}
+/* Stats strip */
+.stats-strip {
+display: flex;
+gap: 16px;
+margin-bottom: 24px;
+flex-wrap: wrap;
+}
+.stat {
+background: var(–paper);
+border: 1px solid var(–border);
+border-radius: 8px;
+padding: 14px 20px;
+flex: 1;
+min-width: 120px;
+}
+.stat-label {
+font-size: 9px;
+letter-spacing: 2px;
+text-transform: uppercase;
+color: var(–muted);
+margin-bottom: 6px;
+}
+.stat-value {
+font-family: ‘Syne’, sans-serif;
+font-size: 1.3rem;
+font-weight: 700;
+}
+.stat-value.red { color: var(–accent); }
+.stat-value.green { color: var(–accent2); }
+.stat-value.gold { color: var(–accent3); }
+/* Day grid */
+.day-labels {
+display: grid;
+grid-template-columns: repeat(7, 1fr);
+gap: 4px;
+margin-bottom: 4px;
+}
+.day-label-cell {
+text-align: center;
+font-size: 9px;
+letter-spacing: 2px;
+text-transform: uppercase;
+color: var(–muted);
+padding: 6px 0;
+}
+.day-grid {
+display: grid;
+grid-template-columns: repeat(7, 1fr);
+gap: 4px;
+}
+.day-cell {
+background: var(–paper);
+border: 1px solid var(–border);
+border-radius: 8px;
+padding: 10px 8px;
+min-height: 90px;
+cursor: pointer;
+transition: all 0.15s;
+position: relative;
+overflow: hidden;
+}
+.day-cell:hover { border-color: var(–accent); transform: translateY(-1px); box-shadow: 0 4px 12px var(–shadow); }
+.day-cell.empty { background: transparent; border-color: transparent; cursor: default; }
+.day-cell.empty:hover { transform: none; box-shadow: none; }
+.day-cell.today { border-color: var(–accent); border-width: 2px; }
+.day-cell.today .day-num { color: var(–accent); }
+.day-cell.has-expenses { background: var(–paper); }
+.day-cell.selected { border-color: var(–accent4); border-width: 2px; box-shadow: 0 0 0 3px rgba(61,90,128,0.15); }
+.day-num {
+font-family: ‘Syne’, sans-serif;
+font-size: 0.85rem;
+font-weight: 700;
+color: var(–ink2);
+margin-bottom: 6px;
+}
+.day-total {
+font-size: 10px;
+font-weight: 500;
+color: var(–accent);
+margin-bottom: 4px;
+}
+.day-dots {
+display: flex;
+flex-wrap: wrap;
+gap: 3px;
+margin-top: 4px;
+}
+.day-dot {
+width: 6px; height: 6px;
+border-radius: 50%;
+}
+.day-count {
+font-size: 9px;
+color: var(–muted);
+}
+/* Sidebar */
+.sidebar {
+padding: 28px 24px;
+background: var(–paper);
+overflow-y: auto;
+max-height: calc(100vh - 90px);
+position: sticky;
+top: 0;
+}
+.sidebar-title {
+font-family: ‘Syne’, sans-serif;
+font-size: 1rem;
+font-weight: 800;
+letter-spacing: -0.5px;
+margin-bottom: 20px;
+display: flex;
+align-items: center;
+gap: 8px;
+}
+.sidebar-date {
+font-size: 11px;
+color: var(–muted);
+font-family: ‘JetBrains Mono’, monospace;
+}
+/* Add expense form */
+.add-form {
+background: var(–bg);
+border: 1px solid var(–border);
+border-radius: 10px;
+padding: 16px;
+margin-bottom: 20px;
+}
+.form-title {
+font-size: 9px;
+letter-spacing: 2px;
+text-transform: uppercase;
+color: var(–muted);
+margin-bottom: 12px;
+}
+.form-row {
+display: flex;
+flex-direction: column;
+gap: 8px;
+}
+input[type=“text”], input[type=“number”], select {
+background: var(–paper);
+border: 1px solid var(–border);
+border-radius: 6px;
+color: var(–ink);
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 12px;
+padding: 9px 12px;
+width: 100%;
+transition: border-color 0.15s;
+}
+input:focus, select:focus {
+outline: none;
+border-color: var(–accent4);
+}
+input[type=“number”] { -moz-appearance: textfield; }
+input[type=“number”]::-webkit-outer-spin-button,
+input[type=“number”]::-webkit-inner-spin-button { -webkit-appearance: none; }
+.cat-select {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 6px;
+margin: 4px 0;
+}
+.cat-btn {
+background: var(–paper);
+border: 1px solid var(–border);
+border-radius: 6px;
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 10px;
+padding: 7px 8px;
+cursor: pointer;
+text-align: center;
+transition: all 0.12s;
+color: var(–ink2);
+}
+.cat-btn:hover { border-color: var(–ink2); }
+.cat-btn.active { background: var(–ink); color: var(–bg); border-color: var(–ink); }
+.add-btn {
+background: var(–ink);
+color: var(–bg);
+border: none;
+border-radius: 6px;
+font-family: ‘Syne’, sans-serif;
+font-size: 12px;
+font-weight: 700;
+letter-spacing: 1px;
+padding: 10px;
+width: 100%;
+cursor: pointer;
+transition: all 0.15s;
+text-transform: uppercase;
+margin-top: 4px;
+}
+.add-btn:hover { background: var(–accent); }
+/* Expense list */
+.expense-list {
+display: flex;
+flex-direction: column;
+gap: 8px;
+}
+.expense-item {
+background: var(–bg);
+border: 1px solid var(–border);
+border-radius: 8px;
+padding: 12px 14px;
+display: flex;
+align-items: flex-start;
+gap: 10px;
+animation: slideIn 0.2s ease;
+}
+@keyframes slideIn {
+from { opacity: 0; transform: translateY(-6px); }
+to { opacity: 1; transform: translateY(0); }
+}
+.expense-cat-dot {
+width: 10px; height: 10px;
+border-radius: 50%;
+flex-shrink: 0;
+margin-top: 3px;
+}
+.expense-info { flex: 1; }
+.expense-desc {
+font-size: 12px;
+font-weight: 500;
+color: var(–ink);
+margin-bottom: 3px;
+}
+.expense-meta {
+font-size: 10px;
+color: var(–muted);
+}
+.expense-amount {
+font-family: ‘Syne’, sans-serif;
+font-size: 13px;
+font-weight: 700;
+color: var(–accent);
+white-space: nowrap;
+}
+.expense-del {
+background: none;
+border: none;
+color: var(–muted);
+cursor: pointer;
+font-size: 14px;
+padding: 0 2px;
+transition: color 0.12s;
+line-height: 1;
+}
+.expense-del:hover { color: var(–accent); }
+.no-expenses {
+text-align: center;
+color: var(–muted);
+font-size: 11px;
+padding: 24px 0;
+letter-spacing: 1px;
+}
+.day-total-line {
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding: 10px 0;
+border-top: 1px dashed var(–border);
+margin-top: 8px;
+font-size: 11px;
+color: var(–muted);
+}
+.day-total-line strong {
+font-family: ‘Syne’, sans-serif;
+font-size: 14px;
+color: var(–accent);
+}
+/* Category legend */
+.legend {
+margin-top: 20px;
+padding-top: 16px;
+border-top: 1px solid var(–border);
+}
+.legend-title {
+font-size: 9px;
+letter-spacing: 2px;
+text-transform: uppercase;
+color: var(–muted);
+margin-bottom: 10px;
+}
+.legend-items {
+display: flex;
+flex-wrap: wrap;
+gap: 6px;
+}
+.legend-item {
+display: flex;
+align-items: center;
+gap: 5px;
+font-size: 10px;
+color: var(–ink2);
+background: var(–tag-bg);
+padding: 4px 8px;
+border-radius: 20px;
+}
+.legend-dot {
+width: 7px; height: 7px;
+border-radius: 50%;
+}
+/* Monthly summary chart */
+.mini-chart {
+margin-top: 20px;
+padding-top: 16px;
+border-top: 1px solid var(–border);
+}
+.chart-title {
+font-size: 9px;
+letter-spacing: 2px;
+text-transform: uppercase;
+color: var(–muted);
+margin-bottom: 12px;
+}
+.chart-bar-row {
+display: flex;
+align-items: center;
+gap: 8px;
+margin-bottom: 7px;
+}
+.chart-bar-label {
+font-size: 9px;
+color: var(–ink2);
+width: 70px;
+flex-shrink: 0;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+.chart-bar-track {
+flex: 1;
+height: 8px;
+background: var(–border);
+border-radius: 4px;
+overflow: hidden;
+}
+.chart-bar-fill {
+height: 100%;
+border-radius: 4px;
+transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.chart-bar-val {
+font-size: 9px;
+color: var(–muted);
+width: 55px;
+text-align: right;
+flex-shrink: 0;
+}
+@media (max-width: 900px) {
+.layout { grid-template-columns: 1fr; }
+.sidebar { max-height: none; position: static; border-top: 1px solid var(–border); }
+.calendar-area { padding: 20px 16px; }
+header { padding: 20px; }
+.day-cell { min-height: 70px; }
+}
+@media (max-width: 500px) {
+.day-cell { min-height: 56px; padding: 6px 4px; }
+.day-num { font-size: 0.7rem; }
+.day-total { font-size: 8px; }
+}
+</style>
+</head>
+<body><header>
+  <div class="header-left">
+    <h1>Gastos <span>Diarios</span></h1>
+    <div class="header-sub">Registro · Bolivianos (Bs.)</div>
+  </div>
+  <div class="month-nav">
+    <button class="nav-btn" onclick="changeMonth(-1)">&#8592;</button>
+    <div id="monthDisplay"></div>
+    <button class="nav-btn" onclick="changeMonth(1)">&#8594;</button>
+  </div>
+</header><div class="layout">
+  <!-- Calendar area -->
+  <div class="calendar-area">
+    <div class="stats-strip">
+      <div class="stat">
+        <div class="stat-label">Total del Mes</div>
+        <div class="stat-value red" id="statTotal">Bs. 0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Promedio Diario</div>
+        <div class="stat-value gold" id="statAvg">Bs. 0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Días con Gastos</div>
+        <div class="stat-value green" id="statDays">0 días</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Día más Caro</div>
+        <div class="stat-value red" id="statMax">Bs. 0</div>
+      </div>
+    </div>
+
+<div class="day-labels">
+  <div class="day-label-cell">Dom</div>
+  <div class="day-label-cell">Lun</div>
+  <div class="day-label-cell">Mar</div>
+  <div class="day-label-cell">Mié</div>
+  <div class="day-label-cell">Jue</div>
+  <div class="day-label-cell">Vie</div>
+  <div class="day-label-cell">Sáb</div>
+</div>
+<div class="day-grid" id="dayGrid"></div>
+
+
+</div><!-- Sidebar --><div class="sidebar">
+    <div class="sidebar-title">
+      <span id="sidebarTitle">Selecciona un día</span>
+    </div>
+    <div class="sidebar-date" id="sidebarDate"></div>
+
+<!-- Add form -->
+<div class="add-form" id="addForm" style="display:none;">
+  <div class="form-title">+ Agregar Gasto</div>
+  <div class="form-row">
+    <input type="text" id="inputDesc" placeholder="Descripción (ej: almuerzo, bus...)" maxlength="50">
+    <input type="number" id="inputAmount" placeholder="Monto en Bs." min="0" step="0.01">
+    <div class="cat-select" id="catSelect"></div>
+    <button class="add-btn" onclick="addExpense()">Registrar Gasto</button>
+  </div>
+</div>
+
+<!-- Expense list -->
+<div id="expenseList"></div>
+
+<!-- Category breakdown chart -->
+<div class="mini-chart" id="miniChart" style="display:none;">
+  <div class="chart-title">Gastos por Categoría — Este Mes</div>
+  <div id="chartBars"></div>
+</div>
+
+<!-- Legend -->
+<div class="legend">
+  <div class="legend-title">Categorías</div>
+  <div class="legend-items" id="legendItems"></div>
+</div>
+
+
+</div>
+</div><script>
+const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+const CATEGORIES = [
+  { id: 'vivienda',       label: 'Vivienda',      color: '#c84b2f' },
+  { id: 'transporte',     label: 'Transporte',    color: '#e8a838' },
+  { id: 'comida',         label: 'Comida',        color: '#2d6a4f' },
+  { id: 'salud',          label: 'Salud',         color: '#9b59b6' },
+  { id: 'entretenimiento',label: 'Entret.',       color: '#3d5a80' },
+  { id: 'universidad',    label: 'Universidad',   color: '#c084fc' },
+  { id: 'mascota',        label: 'Mascota 🐱',    color: '#f59e0b' },
+  { id: 'hogar',          label: 'Hogar 🏠',      color: '#a78bfa' },
+  { id: 'otros',          label: 'Otros',         color: '#9a8f85' },
+];
+
+// Persistencia con localStorage
+const STORAGE_KEY = 'gastos_diarios_v1';
+function loadExpenses() {
+  try { const r = localStorage.getItem(STORAGE_KEY); return r ? JSON.parse(r) : {}; }
+  catch(e) { return {}; }
+}
+function saveExpenses() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses)); }
+  catch(e) { console.warn('No se pudo guardar:', e); }
+}
+
+let expenses = loadExpenses();
+let currentYear = new Date().getFullYear();
+let currentMonth = new Date().getMonth();
+let selectedDay = new Date().getDate();
+let selectedCat = CATEGORIES[0].id;
+
+function key(y, m, d) { return `${y}-${m}-${d}`; }
+function getDay(d) {
+  const k = key(currentYear, currentMonth, d);
+  if (!expenses[k]) expenses[k] = [];
+  return expenses[k];
+}
+function dayTotal(d) { return getDay(d).reduce((s,e) => s + e.amount, 0); }
+
+function fmt(n) {
+  if (!n) return 'Bs. 0';
+  return 'Bs. ' + n.toLocaleString('es-BO', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
+function daysInMonth(y, m) { return new Date(y, m+1, 0).getDate(); }
+function firstDayOfMonth(y, m) { return new Date(y, m, 1).getDay(); }
+
+function buildLegend() {
+  const container = document.getElementById('legendItems');
+  container.innerHTML = CATEGORIES.map(c =>
+    `<div class="legend-item"><span class="legend-dot" style="background:${c.color}"></span>${c.label}</div>`
+  ).join('');
+}
+
+function buildCatSelect() {
+  const container = document.getElementById('catSelect');
+  container.innerHTML = CATEGORIES.map(c =>
+    `<button class="cat-btn ${c.id === selectedCat ? 'active' : ''}" onclick="selectCat('${c.id}')">${c.label}</button>`
+  ).join('');
+}
+
+function selectCat(id) {
+  selectedCat = id;
+  buildCatSelect();
+}
+
+function buildGrid() {
+  const grid = document.getElementById('dayGrid');
+  grid.innerHTML = '';
+
+  const days = daysInMonth(currentYear, currentMonth);
+  const firstDay = firstDayOfMonth(currentYear, currentMonth);
+  const today = new Date();
+  const isCurrentMonth = today.getFullYear() === currentYear && today.getMonth() === currentMonth;
+
+  // Empty cells before first day
+  for (let i = 0; i < firstDay; i++) {
+    const empty = document.createElement('div');
+    empty.className = 'day-cell empty';
+    grid.appendChild(empty);
+  }
+
+  for (let d = 1; d <= days; d++) {
+    const cell = document.createElement('div');
+    const dayExpenses = getDay(d);
+    const total = dayTotal(d);
+    const isToday = isCurrentMonth && d === today.getDate();
+    const isSelected = d === selectedDay;
+
+    cell.className = `day-cell${isToday ? ' today' : ''}${isSelected ? ' selected' : ''}${total > 0 ? ' has-expenses' : ''}`;
+    cell.onclick = () => selectDay(d);
+
+    let dotsHtml = '';
+    if (dayExpenses.length > 0) {
+      const cats = [...new Set(dayExpenses.map(e => e.cat))].slice(0, 5);
+      dotsHtml = `<div class="day-dots">${cats.map(cid => {
+        const cat = CATEGORIES.find(c => c.id === cid);
+        return `<span class="day-dot" style="background:${cat ? cat.color : '#999'}"></span>`;
+      }).join('')}</div>`;
+    }
+
+    cell.innerHTML = `
+      <div class="day-num">${d}</div>
+      ${total > 0 ? `<div class="day-total">${fmt(total)}</div>` : ''}
+      ${dayExpenses.length > 0 ? `<div class="day-count">${dayExpenses.length} gasto${dayExpenses.length !== 1 ? 's' : ''}</div>` : ''}
+      ${dotsHtml}
+    `;
+    grid.appendChild(cell);
+  }
+}
+
+function selectDay(d) {
+  selectedDay = d;
+  buildGrid();
+  buildSidebar();
+}
+
+function buildSidebar() {
+  const dayExpenses = getDay(selectedDay);
+  const months_short = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+
+  document.getElementById('sidebarTitle').textContent = `${selectedDay} de ${MONTHS[currentMonth]}`;
+  document.getElementById('sidebarDate').textContent = `${currentYear}`;
+  document.getElementById('addForm').style.display = 'block';
+
+  buildCatSelect();
+
+  const listEl = document.getElementById('expenseList');
+  if (dayExpenses.length === 0) {
+    listEl.innerHTML = `<div class="no-expenses">Sin gastos registrados<br>este día</div>`;
+  } else {
+    const total = dayTotal(selectedDay);
+    listEl.innerHTML = `
+      <div class="expense-list">
+        ${dayExpenses.map(e => {
+          const cat = CATEGORIES.find(c => c.id === e.cat);
+          return `
+            <div class="expense-item">
+              <span class="expense-cat-dot" style="background:${cat ? cat.color : '#999'}"></span>
+              <div class="expense-info">
+                <div class="expense-desc">${e.desc || '(sin descripción)'}</div>
+                <div class="expense-meta">${cat ? cat.label : 'Otros'}</div>
+              </div>
+              <div class="expense-amount">${fmt(e.amount)}</div>
+              <button class="expense-del" onclick="deleteExpense('${e.id}')">×</button>
+            </div>`;
+        }).join('')}
+      </div>
+      <div class="day-total-line">
+        <span>Total del día</span>
+        <strong>${fmt(total)}</strong>
+      </div>`;
+  }
+
+  buildChart();
+  buildStats();
+}
+
+function addExpense() {
+  const desc = document.getElementById('inputDesc').value.trim();
+  const amount = parseFloat(document.getElementById('inputAmount').value);
+  if (!amount || amount <= 0) {
+    document.getElementById('inputAmount').focus();
+    document.getElementById('inputAmount').style.borderColor = 'var(--accent)';
+    setTimeout(() => document.getElementById('inputAmount').style.borderColor = '', 1000);
+    return;
+  }
+
+  const k = key(currentYear, currentMonth, selectedDay);
+  if (!expenses[k]) expenses[k] = [];
+  expenses[k].push({
+    id: Date.now() + Math.random(),
+    desc: desc || 'Gasto',
+    amount,
+    cat: selectedCat,
+  });
+  saveExpenses();
+
+  document.getElementById('inputDesc').value = '';
+  document.getElementById('inputAmount').value = '';
+  buildGrid();
+  buildSidebar();
+}
+
+function deleteExpense(id) {
+  const k = key(currentYear, currentMonth, selectedDay);
+  expenses[k] = (expenses[k] || []).filter(e => String(e.id) !== String(id));
+  saveExpenses();
+  buildGrid();
+  buildSidebar();
+}
+
+function buildStats() {
+  const days = daysInMonth(currentYear, currentMonth);
+  let total = 0, daysWithExpenses = 0, maxDay = 0;
+
+  for (let d = 1; d <= days; d++) {
+    const t = dayTotal(d);
+    total += t;
+    if (t > 0) daysWithExpenses++;
+    if (t > maxDay) maxDay = t;
+  }
+
+  const avg = daysWithExpenses > 0 ? total / daysWithExpenses : 0;
+  document.getElementById('statTotal').textContent = fmt(total);
+  document.getElementById('statAvg').textContent = fmt(avg);
+  document.getElementById('statDays').textContent = daysWithExpenses + ' días';
+  document.getElementById('statMax').textContent = fmt(maxDay);
+}
+
+function buildChart() {
+  const days = daysInMonth(currentYear, currentMonth);
+  const catTotals = {};
+  CATEGORIES.forEach(c => { catTotals[c.id] = 0; });
+
+  for (let d = 1; d <= days; d++) {
+    getDay(d).forEach(e => { catTotals[e.cat] = (catTotals[e.cat] || 0) + e.amount; });
+  }
+
+  const nonZero = CATEGORIES.filt
